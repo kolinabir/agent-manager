@@ -22,7 +22,7 @@ func SnapshotRelaunch(st *store.Store, sess store.Session, tool config.Tool, age
 	if agentSessionID != "" || tool.SessionStore == "" {
 		return nil
 	}
-	snapshot, ok := agentsession.Snapshot(tool.SessionStore, sess.Cwd)
+	snapshot, ok := agentsession.Snapshot(tool.SessionStore, sess.Cwd, "")
 	if !ok {
 		snapshot = nil
 	}

@@ -81,20 +81,20 @@ func TestOmpCaptureReadsThePaneBreadcrumb(t *testing.T) {
 	firstFile := ompSessionPath(here, firstID, now)
 	writeOmpBreadcrumb(t, "/dev/pts/3", cwd, firstFile, true, now)
 	writeOmpBreadcrumb(t, "/dev/pts/4", cwd, secondFile, false, now.Add(2*time.Second))
-	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/3"); ok {
+	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/3", ""); ok {
 		t.Fatalf("captured %q while this pane's session is unwritten", id)
 	}
-	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/4"); !ok || id != secondID {
+	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/4", ""); !ok || id != secondID {
 		t.Fatalf("second pane Capture = %q, %v", id, ok)
 	}
 	if got := writeOmpSession(t, here, firstID, cwd, now, now.Add(3*time.Second)); got != firstFile {
 		t.Fatalf("session file %q want %q", got, firstFile)
 	}
 	writeOmpBreadcrumb(t, "/dev/pts/3", cwd, firstFile, false, now.Add(3*time.Second))
-	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/3"); !ok || id != firstID {
+	if id, ok := Capture("omp", cwd, now, nil, "/dev/pts/3", ""); !ok || id != firstID {
 		t.Fatalf("first pane Capture = %q, %v", id, ok)
 	}
-	if id, ok := Capture("omp", cwd, now, map[string]bool{firstID: true}, "/dev/pts/3"); ok {
+	if id, ok := Capture("omp", cwd, now, map[string]bool{firstID: true}, "/dev/pts/3", ""); ok {
 		t.Fatalf("captured claimed %q", id)
 	}
 }
@@ -117,12 +117,12 @@ func TestOmpCaptureRefusesAStaleOrForeignBreadcrumb(t *testing.T) {
 		{"another directory", "/dev/pts/6", t.TempDir(), now},
 	} {
 		writeOmpBreadcrumb(t, tc.tty, tc.crumbCwd, file, false, tc.modified)
-		if got, ok := Capture("omp", cwd, now, nil, tc.tty); ok {
+		if got, ok := Capture("omp", cwd, now, nil, tc.tty, ""); ok {
 			t.Fatalf("%s: captured %q", tc.name, got)
 		}
 	}
 	for _, tty := range []string{"", "pts/7", "/dev/pts/8"} {
-		if got, ok := Capture("omp", cwd, now, nil, tty); ok {
+		if got, ok := Capture("omp", cwd, now, nil, tty, ""); ok {
 			t.Fatalf("tty %q without a breadcrumb: captured %q", tty, got)
 		}
 	}
@@ -137,7 +137,7 @@ func TestOmpCaptureAcceptsAnOlderSessionOpenedInThisLaunch(t *testing.T) {
 	const id = "01a0e200-0000-7000-8000-000000000007"
 	file := writeOmpSession(t, filepath.Join(ompRoot(managerEnv), "-project"), id, cwd, now.Add(-24*time.Hour), now.Add(time.Second))
 	writeOmpBreadcrumb(t, "/dev/pts/10", cwd, file, false, now.Add(time.Second))
-	if got, ok := Capture("omp", cwd, now, nil, "/dev/pts/10"); !ok || got != id {
+	if got, ok := Capture("omp", cwd, now, nil, "/dev/pts/10", ""); !ok || got != id {
 		t.Fatalf("Capture = %q, %v", got, ok)
 	}
 }
@@ -153,7 +153,7 @@ func TestOmpCaptureResolvesSymlinkedCwd(t *testing.T) {
 	const id = "01a0e200-0000-7000-8000-00000000000a"
 	file := writeOmpSession(t, filepath.Join(ompRoot(managerEnv), "-real"), id, resolvePath(real), now, now)
 	writeOmpBreadcrumb(t, "/dev/pts/9", resolvePath(real), file, false, now)
-	if got, ok := Capture("omp", link, now, nil, "/dev/pts/9"); !ok || got != id {
+	if got, ok := Capture("omp", link, now, nil, "/dev/pts/9", ""); !ok || got != id {
 		t.Fatalf("Capture via symlink = %q, %v", got, ok)
 	}
 }
@@ -179,18 +179,18 @@ func TestOmpSnapshotAndRecapture(t *testing.T) {
 	// a subagent log in a session's artifact directory shares the cwd
 	writeOmpSession(t, filepath.Join(here, "2026-09-27T09-44-11-661Z_"+oldID), childID, cwd, now, now)
 	path := writeOmpSession(t, here, firstID, cwd, now, now)
-	snapshot, ok := Snapshot("omp", cwd)
+	snapshot, ok := Snapshot("omp", cwd, "")
 	if !ok || len(snapshot) != 2 {
 		t.Fatalf("Snapshot = %v, %v", snapshot, ok)
 	}
-	if id, ok := Recapture("omp", cwd, snapshot, nil); ok {
+	if id, ok := Recapture("omp", cwd, "", snapshot, nil); ok {
 		t.Fatalf("Recapture without new activity = %q", id)
 	}
 	later := now.Add(time.Minute)
 	if err := os.Chtimes(path, later, later); err != nil {
 		t.Fatal(err)
 	}
-	if id, ok := Recapture("omp", cwd, snapshot, nil); !ok || id != firstID {
+	if id, ok := Recapture("omp", cwd, "", snapshot, nil); !ok || id != firstID {
 		t.Fatalf("Recapture = %q, %v", id, ok)
 	}
 }

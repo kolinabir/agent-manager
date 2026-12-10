@@ -61,8 +61,9 @@ func resolvePath(p string) string {
 // records which session each terminal runs, which tells sessions sharing a
 // directory apart where file times cannot; the other stores ignore it. It
 // returns ok=false when no confident match exists yet; the caller retries on
-// the next poll.
-func Capture(sessionStore, cwd string, launchedAt time.Time, claimed map[string]bool, terminal string) (string, bool) {
+// the next poll. profile is the tool profile the session launched under;
+// only hermes keeps a store per profile, and the others ignore it.
+func Capture(sessionStore, cwd string, launchedAt time.Time, claimed map[string]bool, terminal, profile string) (string, bool) {
 	switch sessionStore {
 	case "codex":
 		return captureCodex(codexRoot(managerEnv), cwd, launchedAt, claimed)
@@ -95,8 +96,8 @@ func Capture(sessionStore, cwd string, launchedAt time.Time, claimed map[string]
 // saw, which tells the conversation the picker selected apart from ones that
 // merely predate the launch. ok=false when the store cannot be read; the
 // relaunch proceeds without a snapshot and recapture refuses to guess.
-func Snapshot(sessionStore, cwd string) (map[string]int64, bool) {
-	return snapshotUnder(sessionStore, cwd, "", managerEnv)
+func Snapshot(sessionStore, cwd, profile string) (map[string]int64, bool) {
+	return snapshotUnder(sessionStore, cwd, profile, managerEnv)
 }
 
 func snapshotUnder(sessionStore, cwd, profile string, env Env) (map[string]int64, bool) {
@@ -132,7 +133,7 @@ func snapshotUnder(sessionStore, cwd, profile string, env Env) (map[string]int64
 // launch. A nil snapshot or several qualifying conversations refuses rather
 // than guess. hermes carries no file mtime to touch, so its signal is the
 // activity columns in state.db.
-func Recapture(sessionStore, cwd string, snapshot map[string]int64, claimed map[string]bool) (string, bool) {
+func Recapture(sessionStore, cwd, profile string, snapshot map[string]int64, claimed map[string]bool) (string, bool) {
 	if snapshot == nil {
 		return "", false
 	}

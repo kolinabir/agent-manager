@@ -332,7 +332,7 @@ func TestOpencodeListEntryDecodesTheCLIRow(t *testing.T) {
 }
 
 func TestCaptureUnknownStore(t *testing.T) {
-	if _, ok := Capture("weird", "/repo", time.Now(), map[string]bool{}, ""); ok {
+	if _, ok := Capture("weird", "/repo", time.Now(), map[string]bool{}, "", ""); ok {
 		t.Fatal("unknown store should not match")
 	}
 }
@@ -452,17 +452,17 @@ func TestRecaptureCodexBindsOnlyWhatOutranTheSnapshot(t *testing.T) {
 	// the exact shape of the stale-binding bug — it must not bind untouched.
 	writeFile(t, filepath.Join(root, "sessions", "2026/07/18/rollout-pre.jsonl"),
 		codexRollout("pre-uuid", "/repo"), base)
-	snapshot, ok := Snapshot("codex", "/repo")
+	snapshot, ok := Snapshot("codex", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("codex", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("codex", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("a conversation that merely predates the relaunch must not bind, got %q", id)
 	}
 	// The picker's choice turns again: its rollout outruns the snapshot.
 	writeFile(t, filepath.Join(root, "sessions", "2026/07/18/rollout-pre.jsonl"),
 		codexRollout("pre-uuid", "/repo"), base.Add(10*time.Second))
-	id, ok := Recapture("codex", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("codex", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "pre-uuid" {
 		t.Fatalf("got id=%q ok=%v, want pre-uuid true", id, ok)
 	}
@@ -474,7 +474,7 @@ func TestRecaptureCodexMintedAfterSnapshotBinds(t *testing.T) {
 	base := time.Now().Add(-time.Hour)
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-old.jsonl"),
 		codexRollout("old-uuid", "/repo"), base)
-	snapshot, ok := Snapshot("codex", "/repo")
+	snapshot, ok := Snapshot("codex", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -482,7 +482,7 @@ func TestRecaptureCodexMintedAfterSnapshotBinds(t *testing.T) {
 	// qualifies without needing an advance.
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-new.jsonl"),
 		codexRollout("new-uuid", "/repo"), base.Add(time.Second))
-	id, ok := Recapture("codex", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("codex", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "new-uuid" {
 		t.Fatalf("got id=%q ok=%v, want new-uuid true", id, ok)
 	}
@@ -496,7 +496,7 @@ func TestRecaptureCodexRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 		codexRollout("first-uuid", "/repo"), base)
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-2.jsonl"),
 		codexRollout("second-uuid", "/repo"), base)
-	snapshot, ok := Snapshot("codex", "/repo")
+	snapshot, ok := Snapshot("codex", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -505,7 +505,7 @@ func TestRecaptureCodexRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-2.jsonl"),
 		codexRollout("second-uuid", "/repo"), base.Add(20*time.Second))
 
-	if id, ok := Recapture("codex", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("codex", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("expected no match for two candidates, got %q", id)
 	}
 }
@@ -517,7 +517,7 @@ func TestRecaptureRefusesWithoutSnapshot(t *testing.T) {
 		codexRollout("some-uuid", "/repo"), time.Now())
 	// A nil snapshot means the relaunch predates snapshot capture; recapture
 	// must refuse rather than guess from a bare cutoff.
-	if id, ok := Recapture("codex", "/repo", nil, map[string]bool{}); ok {
+	if id, ok := Recapture("codex", "/repo", "", nil, map[string]bool{}); ok {
 		t.Fatalf("expected no match without a snapshot, got %q", id)
 	}
 }
@@ -533,7 +533,7 @@ func TestSnapshotCodexRecordsEachCwdConversation(t *testing.T) {
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-2.jsonl"),
 		codexRollout("second-uuid", "/other"), base.Add(time.Second))
 
-	snapshot, ok := Snapshot("codex", "/repo")
+	snapshot, ok := Snapshot("codex", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -649,7 +649,7 @@ func TestRecaptureBindsAfterAnEmptySnapshot(t *testing.T) {
 	writeFile(t, filepath.Join(root, "sessions", "a/rollout-1.jsonl"),
 		codexRollout("fresh-uuid", "/repo"), time.Now())
 
-	id, ok := Recapture("codex", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("codex", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "fresh-uuid" {
 		t.Fatalf("got id=%q ok=%v, want fresh-uuid true", id, ok)
 	}
@@ -662,17 +662,17 @@ func TestRecaptureCommandCodeBindsOnlyWhatOutranTheSnapshot(t *testing.T) {
 	base := time.Now().Add(-time.Hour)
 	writeFile(t, filepath.Join(root, "old-project", "old.jsonl"),
 		commandCodeSession("old-uuid", "/repo"), base)
-	snapshot, ok := Snapshot("command-code", "/repo")
+	snapshot, ok := Snapshot("command-code", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("command-code", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("command-code", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("a conversation that merely predates the relaunch must not bind, got %q", id)
 	}
 	// The picked conversation's transcript appends on the resumed turn.
 	writeFile(t, filepath.Join(root, "old-project", "old.jsonl"),
 		commandCodeSession("old-uuid", "/repo"), base.Add(10*time.Second))
-	id, ok := Recapture("command-code", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("command-code", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "old-uuid" {
 		t.Fatalf("got id=%q ok=%v, want old-uuid true", id, ok)
 	}
@@ -687,7 +687,7 @@ func TestRecaptureCommandCodeRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 		commandCodeSession("first-uuid", "/repo"), base)
 	writeFile(t, filepath.Join(root, "a", "2.jsonl"),
 		commandCodeSession("second-uuid", "/repo"), base)
-	snapshot, ok := Snapshot("command-code", "/repo")
+	snapshot, ok := Snapshot("command-code", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -696,7 +696,7 @@ func TestRecaptureCommandCodeRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 	writeFile(t, filepath.Join(root, "a", "2.jsonl"),
 		commandCodeSession("second-uuid", "/repo"), base.Add(20*time.Second))
 
-	if id, ok := Recapture("command-code", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("command-code", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("expected no match for two candidates, got %q", id)
 	}
 }
@@ -712,16 +712,16 @@ func TestRecaptureGeminiBindsOnlyWhatOutranTheSnapshot(t *testing.T) {
 		geminiSessionFixture("old-uuid", oursHash), base)
 	writeFile(t, filepath.Join(root, "proj/chats/session-2-other.jsonl"),
 		geminiSessionFixture("other-uuid", otherHash), base)
-	snapshot, ok := Snapshot("gemini", "/repo")
+	snapshot, ok := Snapshot("gemini", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("gemini", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("gemini", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("a conversation that merely predates the relaunch must not bind, got %q", id)
 	}
 	writeFile(t, filepath.Join(root, "proj/chats/session-1-old.jsonl"),
 		geminiSessionFixture("old-uuid", oursHash), base.Add(10*time.Second))
-	id, ok := Recapture("gemini", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("gemini", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "old-uuid" {
 		t.Fatalf("got id=%q ok=%v, want old-uuid true", id, ok)
 	}
@@ -737,7 +737,7 @@ func TestRecaptureGeminiRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 		geminiSessionFixture("first-uuid", hash), base)
 	writeFile(t, filepath.Join(root, "p/chats/session-2.jsonl"),
 		geminiSessionFixture("second-uuid", hash), base)
-	snapshot, ok := Snapshot("gemini", "/repo")
+	snapshot, ok := Snapshot("gemini", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -746,7 +746,7 @@ func TestRecaptureGeminiRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 	writeFile(t, filepath.Join(root, "p/chats/session-2.jsonl"),
 		geminiSessionFixture("second-uuid", hash), base.Add(20*time.Second))
 
-	if id, ok := Recapture("gemini", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("gemini", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("expected no match for two candidates, got %q", id)
 	}
 }
@@ -756,7 +756,7 @@ func TestSnapshotOpencodeRecordsTheListUpdateTimes(t *testing.T) {
 		{ID: "ses_ours", Directory: "/repo", Updated: 3000},
 		{ID: "ses_other", Directory: "/elsewhere", Updated: 2000},
 	})
-	snapshot, ok := Snapshot("opencode", "/repo")
+	snapshot, ok := Snapshot("opencode", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -770,11 +770,11 @@ func TestRecaptureOpencodeBindsOnlyWhatOutranTheSnapshot(t *testing.T) {
 		{ID: "ses_ours", Directory: "/repo", Updated: 1000},
 		{ID: "ses_other", Directory: "/elsewhere", Updated: 2000},
 	})
-	snapshot, ok := Snapshot("opencode", "/repo")
+	snapshot, ok := Snapshot("opencode", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("opencode", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("opencode", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("a conversation that merely predates the relaunch must not bind, got %q", id)
 	}
 	// Picking the conversation reopens it: info.time.updated advances.
@@ -782,7 +782,7 @@ func TestRecaptureOpencodeBindsOnlyWhatOutranTheSnapshot(t *testing.T) {
 		{ID: "ses_ours", Directory: "/repo", Updated: 3000},
 		{ID: "ses_other", Directory: "/elsewhere", Updated: 2000},
 	})
-	id, ok := Recapture("opencode", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("opencode", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "ses_ours" {
 		t.Fatalf("got id=%q ok=%v, want ses_ours true", id, ok)
 	}
@@ -793,7 +793,7 @@ func TestRecaptureOpencodeRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 		{ID: "ses_1", Directory: "/repo", Updated: 1000},
 		{ID: "ses_2", Directory: "/repo", Updated: 1000},
 	})
-	snapshot, ok := Snapshot("opencode", "/repo")
+	snapshot, ok := Snapshot("opencode", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
@@ -801,7 +801,7 @@ func TestRecaptureOpencodeRefusesTwoThatOutranTheSnapshot(t *testing.T) {
 		{ID: "ses_1", Directory: "/repo", Updated: 3000},
 		{ID: "ses_2", Directory: "/repo", Updated: 4000},
 	})
-	if id, ok := Recapture("opencode", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("opencode", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("expected no match for two resumed conversations, got %q", id)
 	}
 }
@@ -813,16 +813,16 @@ func TestRecaptureHermesBindsTheConversationThatTurnedAgain(t *testing.T) {
 		hermesRow{id: "old", source: "cli", cwd: "/repo", started: base},
 	)
 	t.Setenv("HERMES_HOME", filepath.Dir(path))
-	snapshot, ok := Snapshot("hermes", "/repo")
+	snapshot, ok := Snapshot("hermes", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("an untouched conversation must not bind, got %q", id)
 	}
 	// The resumed session's first turn stamps the activity heartbeat.
 	setHermesActivity(t, path, "old", base.Add(10*time.Second))
-	id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "old" {
 		t.Fatalf("got id=%q ok=%v, want old true", id, ok)
 	}
@@ -835,14 +835,14 @@ func TestRecaptureHermesRefusesTwoThatTurnedAgain(t *testing.T) {
 		hermesRow{id: "second", source: "cli", cwd: "/repo", started: base},
 	)
 	t.Setenv("HERMES_HOME", filepath.Dir(path))
-	snapshot, ok := Snapshot("hermes", "/repo")
+	snapshot, ok := Snapshot("hermes", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
 	setHermesActivity(t, path, "first", base.Add(10*time.Second))
 	setHermesActivity(t, path, "second", base.Add(20*time.Second))
 
-	if id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("expected no match for two candidates, got %q", id)
 	}
 }
@@ -855,15 +855,15 @@ func TestRecaptureHermesBindsOnANewMessageWithoutAHeartbeat(t *testing.T) {
 		hermesRow{id: "old", source: "cli", cwd: "/repo", started: base},
 	)
 	t.Setenv("HERMES_HOME", filepath.Dir(path))
-	snapshot, ok := Snapshot("hermes", "/repo")
+	snapshot, ok := Snapshot("hermes", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("an untouched conversation must not bind, got %q", id)
 	}
 	addHermesMessage(t, path, "old", base.Add(10*time.Second))
-	id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "old" {
 		t.Fatalf("got id=%q ok=%v, want old true", id, ok)
 	}
@@ -877,15 +877,15 @@ func TestRecaptureHermesBindsOnANewerMessageAfterAHeartbeat(t *testing.T) {
 		hermesRow{id: "old", source: "cli", cwd: "/repo", started: base, activity: base.Add(time.Second)},
 	)
 	t.Setenv("HERMES_HOME", filepath.Dir(path))
-	snapshot, ok := Snapshot("hermes", "/repo")
+	snapshot, ok := Snapshot("hermes", "/repo", "")
 	if !ok {
 		t.Fatal("snapshot failed")
 	}
-	if id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{}); ok {
+	if id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{}); ok {
 		t.Fatalf("an untouched conversation must not bind, got %q", id)
 	}
 	addHermesMessage(t, path, "old", base.Add(10*time.Second))
-	id, ok := Recapture("hermes", "/repo", snapshot, map[string]bool{})
+	id, ok := Recapture("hermes", "/repo", "", snapshot, map[string]bool{})
 	if !ok || id != "old" {
 		t.Fatalf("got id=%q ok=%v, want old true", id, ok)
 	}

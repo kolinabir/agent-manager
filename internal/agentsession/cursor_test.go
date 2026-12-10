@@ -35,11 +35,11 @@ func TestCaptureCursorReadsTheChatCreatedAfterLaunch(t *testing.T) {
 	writeCursorChat(t, root, workspace, newID, workspace, launched.Add(time.Second).UnixMilli(), launched.Add(2*time.Second).UnixMilli())
 	writeCursorChat(t, root, workspace, "33333333-3333-4333-8333-333333333333", filepath.Join(workspace, "other"), launched.Add(time.Second).UnixMilli(), launched.Add(time.Second).UnixMilli())
 
-	id, ok := Capture("cursor", workspace, launched, nil, "")
+	id, ok := Capture("cursor", workspace, launched, nil, "", "")
 	if !ok || id != newID {
 		t.Fatalf("Capture = %q %v, want %s", id, ok, newID)
 	}
-	id, ok = Capture("cursor", workspace, launched, map[string]bool{newID: true}, "")
+	id, ok = Capture("cursor", workspace, launched, map[string]bool{newID: true}, "", "")
 	if ok {
 		t.Fatalf("Capture of a claimed chat = %q", id)
 	}
@@ -61,7 +61,7 @@ func TestCaptureCursorFindsAChatStoredUnderTheRealPath(t *testing.T) {
 	created := time.Now().UnixMilli()
 	writeCursorChat(t, root, resolved, id, resolved, created, created)
 
-	got, ok := Capture("cursor", link, time.UnixMilli(created-1000), nil, "")
+	got, ok := Capture("cursor", link, time.UnixMilli(created-1000), nil, "", "")
 	if !ok || got != id {
 		t.Fatalf("Capture through the link = %q %v, want %s (resolved %s)", got, ok, id, resolved)
 	}
@@ -76,7 +76,7 @@ func TestCaptureCursorWaitsUntilMetaExists(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := Capture("cursor", workspace, time.Now().Add(-time.Minute), nil, ""); ok {
+	if _, ok := Capture("cursor", workspace, time.Now().Add(-time.Minute), nil, "", ""); ok {
 		t.Fatal("Capture succeeded with no meta.json")
 	}
 }
@@ -89,17 +89,17 @@ func TestRecaptureCursorBindsTheChatThatMoved(t *testing.T) {
 	moved := "77777777-7777-4777-8777-777777777777"
 	writeCursorChat(t, root, workspace, kept, workspace, 1_000, 2_000)
 	writeCursorChat(t, root, workspace, moved, workspace, 1_000, 2_000)
-	snapshot, ok := Snapshot("cursor", workspace)
+	snapshot, ok := Snapshot("cursor", workspace, "")
 	if !ok {
 		t.Fatal("Snapshot failed")
 	}
 	writeCursorChat(t, root, workspace, moved, workspace, 1_000, 3_000)
-	id, ok := Recapture("cursor", workspace, snapshot, nil)
+	id, ok := Recapture("cursor", workspace, "", snapshot, nil)
 	if !ok || id != moved {
 		t.Fatalf("Recapture = %q %v, want %s", id, ok, moved)
 	}
 	writeCursorChat(t, root, workspace, kept, workspace, 1_000, 4_000)
-	if _, ok := Recapture("cursor", workspace, snapshot, nil); ok {
+	if _, ok := Recapture("cursor", workspace, "", snapshot, nil); ok {
 		t.Fatal("Recapture bound a chat when two had moved")
 	}
 }
@@ -137,10 +137,10 @@ func TestCaptureCursorSkipsMalformedMetadata(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, "chats", cursorChatBucket(cwd), bad, "meta.json"), []byte(data), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if id, ok := Capture("cursor", cwd, now, nil, ""); !ok || id != good {
+		if id, ok := Capture("cursor", cwd, now, nil, "", ""); !ok || id != good {
 			t.Fatalf("malformed sibling blocked capture. Got %q %v", id, ok)
 		}
-		if ids, ok := Snapshot("cursor", cwd); !ok || len(ids) != 1 {
+		if ids, ok := Snapshot("cursor", cwd, ""); !ok || len(ids) != 1 {
 			t.Fatalf("malformed sibling blocked snapshot. Got %v %v", ids, ok)
 		}
 	}

@@ -82,16 +82,16 @@ func TestCaptureKiroTakesTheSessionListedAfterLaunch(t *testing.T) {
 	cwd := t.TempDir()
 	stubKiroList(t, func(string) (string, error) { return inCwd(kiroListAfterTrust, cwd), nil })
 	launched := time.Date(2026, 11, 6, 15, 41, 50, 0, time.UTC)
-	if id, ok := Capture("kiro", cwd, launched, nil, ""); !ok || id != kiroCapturedID {
+	if id, ok := Capture("kiro", cwd, launched, nil, "", ""); !ok || id != kiroCapturedID {
 		t.Fatalf("Capture = %q %v, want %s", id, ok, kiroCapturedID)
 	}
-	if id, ok := Capture("kiro", cwd, launched, map[string]bool{kiroCapturedID: true}, ""); ok {
+	if id, ok := Capture("kiro", cwd, launched, map[string]bool{kiroCapturedID: true}, "", ""); ok {
 		t.Fatalf("Capture took a claimed session %q", id)
 	}
-	if id, ok := Capture("kiro", cwd, launched.Add(time.Hour), nil, ""); ok {
+	if id, ok := Capture("kiro", cwd, launched.Add(time.Hour), nil, "", ""); ok {
 		t.Fatalf("Capture took a session older than the launch: %q", id)
 	}
-	if id, ok := Capture("kiro", filepath.Join(cwd, "other"), launched, nil, ""); ok {
+	if id, ok := Capture("kiro", filepath.Join(cwd, "other"), launched, nil, "", ""); ok {
 		t.Fatalf("Capture took another directory's session: %q", id)
 	}
 }
@@ -105,10 +105,10 @@ func TestCaptureKiroPicksTheEarliestUnclaimedOfSeveral(t *testing.T) {
 		`{"sessionId":"bad id; rm","updatedAt":"2026-11-06T15:42:00.000Z"}],"complete":true}]`
 	stubKiroList(t, func(string) (string, error) { return list, nil })
 	launched := time.Date(2026, 11, 6, 15, 42, 5, 0, time.UTC)
-	if id, ok := Capture("kiro", cwd, launched, nil, ""); !ok || id != first {
+	if id, ok := Capture("kiro", cwd, launched, nil, "", ""); !ok || id != first {
 		t.Fatalf("Capture = %q %v, want %s", id, ok, first)
 	}
-	if id, ok := Capture("kiro", cwd, launched, map[string]bool{first: true}, ""); !ok || id != second {
+	if id, ok := Capture("kiro", cwd, launched, map[string]bool{first: true}, "", ""); !ok || id != second {
 		t.Fatalf("Capture with the first claimed = %q %v, want %s", id, ok, second)
 	}
 }
@@ -116,10 +116,10 @@ func TestCaptureKiroPicksTheEarliestUnclaimedOfSeveral(t *testing.T) {
 func TestKiroListFailureCapturesNothing(t *testing.T) {
 	cwd := t.TempDir()
 	stubKiroList(t, func(string) (string, error) { return "", errors.New("kiro-cli: not logged in") })
-	if id, ok := Capture("kiro", cwd, time.Time{}, nil, ""); ok {
+	if id, ok := Capture("kiro", cwd, time.Time{}, nil, "", ""); ok {
 		t.Fatalf("Capture = %q on a failed list", id)
 	}
-	if _, ok := Snapshot("kiro", cwd); ok {
+	if _, ok := Snapshot("kiro", cwd, ""); ok {
 		t.Fatal("Snapshot succeeded on a failed list")
 	}
 	if _, err := Saved("kiro", "none", kiroCapturedID, Launch{Cwd: cwd}); err == nil {
@@ -131,15 +131,15 @@ func TestRecaptureKiroBindsTheSessionThatMoved(t *testing.T) {
 	cwd := t.TempDir()
 	document := kiroListAfterTrust
 	stubKiroList(t, func(string) (string, error) { return inCwd(document, cwd), nil })
-	snapshot, ok := Snapshot("kiro", cwd)
+	snapshot, ok := Snapshot("kiro", cwd, "")
 	if !ok || len(snapshot) != 1 {
 		t.Fatalf("Snapshot = %v %v", snapshot, ok)
 	}
-	if id, ok := Recapture("kiro", cwd, snapshot, nil); ok {
+	if id, ok := Recapture("kiro", cwd, "", snapshot, nil); ok {
 		t.Fatalf("Recapture bound %q before it moved", id)
 	}
 	document = kiroListDuringApproval
-	if id, ok := Recapture("kiro", cwd, snapshot, nil); !ok || id != kiroCapturedID {
+	if id, ok := Recapture("kiro", cwd, "", snapshot, nil); !ok || id != kiroCapturedID {
 		t.Fatalf("Recapture = %q %v, want %s", id, ok, kiroCapturedID)
 	}
 	if saved, err := Saved("kiro", "none", kiroCapturedID, Launch{Cwd: cwd}); err != nil || !saved {
@@ -162,7 +162,7 @@ printf '[{"cwd":"%s","sessions":[{"sessionId":"sess_a92aea39-1bad-4faf-a546-793e
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	cwd := t.TempDir()
 	launched := time.Date(2026, 11, 6, 15, 41, 50, 0, time.UTC)
-	if id, ok := Capture("kiro", cwd, launched, nil, ""); !ok || id != kiroCapturedID {
+	if id, ok := Capture("kiro", cwd, launched, nil, "", ""); !ok || id != kiroCapturedID {
 		t.Fatalf("Capture = %q %v, want %s", id, ok, kiroCapturedID)
 	}
 }
