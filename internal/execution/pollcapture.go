@@ -163,7 +163,7 @@ cands:
 			if heldDirs[recaptureScope(sess)] {
 				continue
 			}
-			agentID, ok = agentsession.Capture(p.sessionStores[sess.Tool], sess.Cwd, sess.LaunchTime(), claimed, panes[sess.ID].TTY, "")
+			agentID, ok = agentsession.Capture(p.sessionStores[sess.Tool], sess.Cwd, sess.LaunchTime(), claimed, panes[sess.ID].TTY, sess.Choice.Profile)
 		} else {
 			if recaptureCounts[recaptureScope(sess)] > 1 {
 				p.clearRecaptureSeen(sess.ID)
@@ -174,7 +174,7 @@ cands:
 				// capture; recapture refuses rather than guess.
 				continue
 			}
-			agentID, ok = agentsession.Recapture(p.sessionStores[sess.Tool], sess.Cwd, "", sess.RelaunchSnapshot, claimed)
+			agentID, ok = agentsession.Recapture(p.sessionStores[sess.Tool], sess.Cwd, sess.Choice.Profile, sess.RelaunchSnapshot, claimed)
 			if ok && !p.stableRecapture(sess.ID, sess.AgentLaunchedAt, agentID) {
 				// First sighting: bind once the next pass sees it again, so
 				// a picker still settling is not mistaken for the resumed
