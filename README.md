@@ -177,6 +177,17 @@ Bug reports, feature ideas, and pull requests are welcome. See [CONTRIBUTING.md]
   <a href="https://github.com/sponsors/YoanWai"><img src="https://img.shields.io/badge/Sponsor_this_project-bf4b78?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=1f2328" alt="Sponsor this project" height="28"></a>
 </p>
 
+<p align="center">
+  <a href="https://jb.gg/OpenSource">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JetBrains/logos/master/web/jetbrains/jetbrains-white.svg">
+      <img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg" alt="JetBrains logo" width="90">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><sub>Tooling provided by <a href="https://jb.gg/OpenSource">JetBrains</a>.</sub></p>
+
 ## License
 
 [Apache-2.0](LICENSE)
