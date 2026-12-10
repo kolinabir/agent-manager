@@ -1,6 +1,10 @@
 package notify
 
-import "github.com/YoanWai/agent-manager/internal/pwsh"
+import (
+	"strings"
+
+	"github.com/YoanWai/agent-manager/internal/pwsh"
+)
 
 // powershellFallback is where Windows keeps PowerShell when WSL interop
 // has not put it on PATH.
@@ -26,6 +30,31 @@ $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:AM_TOAST_APPID).Show($toast)
 `
 
+// toastEnvNames are the variables the toast script reads. WSL interop hands
+// a variable to a Windows process only when WSLENV names it.
+var toastEnvNames = []string{"AM_TOAST_TITLE", "AM_TOAST_SUBTITLE", "AM_TOAST_BODY", "AM_TOAST_SOUND", "AM_TOAST_APPID"}
+
+// withWSLENV appends each of names that the colon-separated list does not
+// already carry, so the user's own entries and their /p /u /l flags stay.
+func withWSLENV(existing string, names []string) string {
+	have := map[string]bool{}
+	for _, entry := range strings.Split(existing, ":") {
+		name, _, _ := strings.Cut(entry, "/")
+		have[name] = true
+	}
+	out := existing
+	for _, name := range names {
+		if have[name] {
+			continue
+		}
+		if out != "" && !strings.HasSuffix(out, ":") {
+			out += ":"
+		}
+		out += name
+	}
+	return out
+}
+
 func windowsToast(subtitle, body, sound string) error {
 	shell, err := lookPath("powershell.exe")
 	if err != nil {
@@ -37,5 +66,6 @@ func windowsToast(subtitle, body, sound string) error {
 		"AM_TOAST_BODY":     body,
 		"AM_TOAST_SOUND":    sound,
 		"AM_TOAST_APPID":    toastAppID,
+		"WSLENV":            withWSLENV(getenv("WSLENV"), toastEnvNames),
 	}, shell, "-NoProfile", "-NonInteractive", "-EncodedCommand", pwsh.EncodedCommand(toastScript))
 }
