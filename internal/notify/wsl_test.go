@@ -58,3 +58,38 @@ func TestNotifyWSLWithoutPowerShellOnPathUsesTheWindowsCopy(t *testing.T) {
 		t.Fatalf("want the System32 powershell, got %v", rec.calls())
 	}
 }
+
+func TestWithWSLENV(t *testing.T) {
+	names := []string{"AM_TOAST_BODY", "AM_TOAST_APPID"}
+	for _, tc := range []struct{ name, existing, want string }{
+		{"empty", "", "AM_TOAST_BODY:AM_TOAST_APPID"},
+		{"keeps the user's entries and flags", "PATH/l:HOME/p", "PATH/l:HOME/p:AM_TOAST_BODY:AM_TOAST_APPID"},
+		{"already has every name", "AM_TOAST_BODY:AM_TOAST_APPID", "AM_TOAST_BODY:AM_TOAST_APPID"},
+		{"a flagged name counts as present", "AM_TOAST_BODY/u:X", "AM_TOAST_BODY/u:X:AM_TOAST_APPID"},
+		{"trailing separator", "X:", "X:AM_TOAST_BODY:AM_TOAST_APPID"},
+	} {
+		if got := withWSLENV(tc.existing, names); got != tc.want {
+			t.Errorf("%s: withWSLENV(%q) = %q, want %q", tc.name, tc.existing, got, tc.want)
+		}
+	}
+}
+
+func TestNotifyWSLToastNamesItsVariablesInWSLENV(t *testing.T) {
+	defer restore()()
+	goos = "linux"
+	getenv = func(key string) string {
+		if key == "WSLENV" {
+			return "GOPATH/l"
+		}
+		return ""
+	}
+	isWSL = func() bool { return true }
+	rec := &cmdRecorder{known: map[string]bool{"powershell.exe": true}}
+	rec.install()
+	emitSeq = func(string) error { return nil }
+	Notify(Event{Session: "deploy", Tool: "claude", Kind: Waiting})
+	want := "GOPATH/l:" + strings.Join(toastEnvNames, ":")
+	if got := rec.environments()[0]["WSLENV"]; got != want {
+		t.Fatalf("WSLENV = %q, want %q", got, want)
+	}
+}
