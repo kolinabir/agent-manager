@@ -178,7 +178,7 @@ Bug reports, feature ideas, and pull requests are welcome. See [CONTRIBUTING.md]
 </p>
 
 <p align="center">
-  <a href="https://jb.gg/OpenSource">
+  <a href="https://www.jetbrains.com/community/opensource/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JetBrains/logos/master/web/jetbrains/jetbrains-white.svg">
       <img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg" alt="JetBrains logo" width="90">
@@ -186,7 +186,7 @@ Bug reports, feature ideas, and pull requests are welcome. See [CONTRIBUTING.md]
   </a>
 </p>
 
-<p align="center"><sub>Tooling provided by <a href="https://jb.gg/OpenSource">JetBrains</a>.</sub></p>
+<p align="center"><sub>Tooling provided by <a href="https://www.jetbrains.com/community/opensource/">JetBrains</a>.</sub></p>
 
 ## License
 
