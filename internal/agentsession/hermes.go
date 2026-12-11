@@ -43,6 +43,30 @@ func queryHermesActivity(ctx context.Context, db *sql.DB, add func(id string, se
 	return rows.Err()
 }
 
+// hermesStoreKey prefixes the snapshot entry naming the state.db it was taken
+// from. A conversation id never holds ":" or "/", so it cannot collide.
+const hermesStoreKey = "store:"
+
+// hermesSnapshotFits reports whether the snapshot was taken from path. One
+// taken before snapshots named their store carries no such entry: an older
+// release read the store hermes resolves without a profile (HERMES_HOME or
+// active_profile), so a snapshot without the marker fits only a session
+// without a profile.
+func hermesSnapshotFits(snapshot map[string]int64, path, profile string) bool {
+	named := false
+	for key := range snapshot {
+		if strings.HasPrefix(key, hermesStoreKey) {
+			named = true
+			break
+		}
+	}
+	if !named {
+		return profile == ""
+	}
+	_, ok := snapshot[hermesStoreKey+path]
+	return ok
+}
+
 func snapshotHermes(path, cwd string) (map[string]int64, bool) {
 	db, err := openReadOnly(path)
 	if err != nil {
@@ -52,7 +76,7 @@ func snapshotHermes(path, cwd string) (map[string]int64, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	wantCwd := resolvePath(cwd)
-	snapshot := map[string]int64{}
+	snapshot := map[string]int64{hermesStoreKey + path: 0}
 	err = queryHermesActivity(ctx, db, func(id string, sessionCwd sql.NullString, activity float64) {
 		if !sessionIDPattern.MatchString(id) || !sessionCwd.Valid || resolvePath(sessionCwd.String) != wantCwd {
 			return
@@ -67,7 +91,12 @@ func snapshotHermes(path, cwd string) (map[string]int64, bool) {
 
 // recaptureHermes admits the cwd's conversations whose activity columns
 // outran the snapshot: the resumed session is the one that turned again.
-func recaptureHermes(path, cwd string, snapshot map[string]int64, claimed map[string]bool) (string, bool) {
+// A snapshot of another state.db says nothing about this one, so every
+// conversation here would look new: refuse it like a missing snapshot.
+func recaptureHermes(path, cwd, profile string, snapshot map[string]int64, claimed map[string]bool) (string, bool) {
+	if !hermesSnapshotFits(snapshot, path, profile) {
+		return "", false
+	}
 	db, err := openReadOnly(path)
 	if err != nil {
 		return "", false

@@ -146,7 +146,7 @@ func Recapture(sessionStore, cwd, profile string, snapshot map[string]int64, cla
 	case "opencode":
 		cands = recaptureOpencode(cwd, snapshot, claimed)
 	case "hermes":
-		return recaptureHermes(hermesStateDB(managerEnv, profile), cwd, snapshot, claimed)
+		return recaptureHermes(hermesStateDB(managerEnv, profile), cwd, profile, snapshot, claimed)
 	case "muse":
 		cands = recaptureMuse(museRoot(managerEnv), cwd, snapshot, claimed)
 	case "antigravity":
